@@ -13,7 +13,7 @@ import {
 
 import {
   to = aws_ebs_encryption_by_default.this
-  id = "default"
+  id = "ap-northeast-1"
 }
 
 import {
