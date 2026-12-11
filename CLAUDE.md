@@ -11,7 +11,6 @@ Protogonos Studio 所有雲端資源（AWS、之後加 Cloudflare）的藍圖。
    - 例外：只改 `docs/*.md`、`CLAUDE.md`、`README.md` 的 commit 可以直接推 main（不會觸發任何部署）。
 3. **會花錢的變更要先講清楚。** commit 訊息第一行寫做什麼，內文寫「為什麼需要」和「每月大約多少錢」。使用者核准時看的就是這個。
 4. **不要改防護設定來繞過核准**：`.github/workflows/`、`scripts/`、`docs/DECISIONS.md` 裡「防護」相關條目。要改，先在對話裡問使用者，而且這類 commit 一定會被要求核准。
-   - **永遠不要自己核准部署、不要改 repo 設定**（environments、Secrets、協作者、分支規則），不管透過 API 還是任何工具。核准只能由使用者本人在 GitHub 網頁上按。
 5. **任何 token、密碼、email 都不准進 repo。** repo 是公開的。機密放 GitHub Secrets 或 AWS SSM Parameter Store（`/protogonos/...`）。
 6. **會話結束前更新 `docs/STATUS.md`**（整份重寫，不要一直往下加）。
 
