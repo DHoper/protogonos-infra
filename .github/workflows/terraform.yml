@@ -1,0 +1,156 @@
+# 雲端變更的唯一入口。
+#
+#   推到 main 或 infra/** 分支
+#     → plan：用「只能讀」的角色預覽變更，分類成 none / auto / approval，摘要貼在 commit 上
+#     → apply：auto 直接套用；approval 要等 DHoper 在 GitHub 按 Approve（environment: production）
+#     → 從 infra/** 分支套用成功後，自動把 main 快轉到同一個 commit
+#
+#   每週一自動跑一次 plan（不套用），檢查雲端有沒有被人手動改過（drift）。
+#
+# 這個檔案和 scripts/ 是防護設定：改它們的 commit 一律要人核准。
+
+name: terraform
+
+on:
+  push:
+    branches: [main, "infra/**"]
+    paths: ["terraform/**", "scripts/**", ".github/workflows/terraform.yml"]
+  workflow_dispatch:
+  schedule:
+    - cron: "17 1 * * 1" # 每週一 09:17（台灣時間）
+
+concurrency:
+  group: terraform
+  cancel-in-progress: false
+
+permissions:
+  contents: write # 快轉 main、在 commit 上留言
+  id-token: write # 向 AWS 換臨時通行證
+  actions: read   # 讀 environment 設定，確認核准關卡存在
+
+env:
+  TF_VERSION: "1.17.3"
+  AWS_REGION: ap-northeast-1
+  TF_IN_AUTOMATION: "1"
+  TF_INPUT: "0"
+
+defaults:
+  run:
+    working-directory: terraform
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      verdict: ${{ steps.classify.outputs.verdict }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      - name: 取得 AWS 臨時通行證（只能讀）
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::305366321097:role/github-terraform-plan
+          aws-region: ${{ env.AWS_REGION }}
+
+      - run: terraform init -lockfile=readonly
+      - run: terraform fmt -check -recursive
+      - run: terraform validate
+      - name: 預覽變更
+        run: |
+          terraform plan -lock-timeout=5m -out=tfplan
+          terraform show -json tfplan > plan.json
+          terraform show -no-color tfplan > plan.txt
+
+      - name: 分類（自動 / 要核准）
+        id: classify
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$BEFORE" 2>/dev/null; then
+            CHANGED=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
+          elif [ "$GITHUB_REF_NAME" != "main" ]; then
+            CHANGED=$(git diff --name-only origin/main...HEAD)
+          else
+            CHANGED=$(git ls-files)
+          fi
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ] || [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then CHANGED=""; fi
+          VERDICT=$(python3 -I ../scripts/classify_plan.py plan.json --changed-files "$CHANGED" --summary summary.md)
+          echo "verdict=$VERDICT" >> "$GITHUB_OUTPUT"
+          cat summary.md >> "$GITHUB_STEP_SUMMARY"
+          echo "分類結果：$VERDICT"
+
+      - name: 摘要貼到 commit
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -c "import json,sys; print(json.dumps({'body': open('summary.md',encoding='utf-8').read() + '\n\n[完整預覽](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})'}))" > body.json
+          gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/comments" --input body.json > /dev/null
+
+      - name: 確認核准關卡存在
+        if: steps.classify.outputs.verdict == 'approval' && github.event_name != 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          RULES=$(gh api "repos/${GITHUB_REPOSITORY}/environments/production" --jq '[.protection_rules[]?.type] | join(",")' 2>/dev/null || true)
+          case "$RULES" in
+            *required_reviewers*) echo "production 有核准關卡" ;;
+            *) echo "::error::production 環境還沒設定核准人，為了安全不套用。請照 docs/RUNBOOK.md 設定。"; exit 1 ;;
+          esac
+
+      - name: 偵測到 drift 時失敗（GitHub 會寄信）
+        if: github.event_name == 'schedule' && steps.classify.outputs.verdict != 'none'
+        run: |
+          echo "::error::雲端實際狀態和程式碼不一致，可能有人手動改過。見本次執行的摘要。"
+          exit 1
+
+      - uses: actions/upload-artifact@v4
+        if: steps.classify.outputs.verdict != 'none'
+        with:
+          name: tfplan
+          path: |
+            terraform/tfplan
+            terraform/plan.txt
+            terraform/summary.md
+          retention-days: 7
+
+  apply:
+    needs: plan
+    if: needs.plan.outputs.verdict != 'none' && github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    environment: ${{ needs.plan.outputs.verdict == 'auto' && 'auto' || 'production' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      - name: 取得 AWS 臨時通行證（可套用）
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::305366321097:role/github-terraform-apply
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: tfplan
+          path: terraform
+
+      - run: terraform init -lockfile=readonly
+      - name: 套用（只套用剛才預覽、核准過的那一份）
+        run: terraform apply -lock-timeout=5m tfplan
+
+      - name: 分支套用成功後，把 main 快轉過來
+        if: github.ref_name != 'main'
+        run: git push origin "HEAD:refs/heads/main"
