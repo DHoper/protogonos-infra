@@ -34,3 +34,9 @@
 
 - **決定**：Cloudflare DNS 先不納入 Terraform。
 - **原因**：需要再一把有 DNS 編輯權限、存在 GitHub Secrets 的 Cloudflare token。紀錄很少（4 筆），先記在 `docs/RUNBOOK.md`。
+
+## 2026-12-11 暫不開 GitHub 機器人帳號
+
+- **現況**：AI 會話用 DHoper 的 GitHub 身分推程式，GitHub 分不出是人還是 AI。理論上會話能用這個身分替自己按核准，或改 repo 設定（拿掉核准關卡、改 Secrets）。
+- **決定**：先不開機器人帳號。改用規則禁止（`CLAUDE.md` 鐵則 4），加上 AWS 端硬性上限與預算警示兜底。
+- **之後**：**Career Ready 後端開始存真實用戶資料前**，開一個機器人帳號（只給 4 個 repo 的寫入權，不在核准名單、不能改設定），把 claude.ai 連的 GitHub 換成它。不用建組織：搬 repo 會改擁有者名稱，弄壞 AWS 的信任設定和 GitHub Pages 網址。

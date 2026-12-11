@@ -17,18 +17,18 @@
 
 ## 卡住（等使用者）
 
-- GitHub environment `production`（必要審核者 DHoper）還沒建。建好前，任何需要核准的變更會在 plan 階段安全地失敗，不會套用。
+（無）。使用者已建立 GitHub environment `production`（審核者 DHoper）。會話讀不到這個設定（代理擋住），第一次需要核准的變更時，流程會自動檢查；設定不對會安全地失敗。
 
 ## 下一步
 
 1. Cloudflare DNS 納入 Terraform（需要一把 DNS 編輯權限的 token 存進這個 repo 的 Secrets）。
 2. Career Ready 需要後端時：決定 Workers + D1，或共用 EC2 + Postgres（另一個會話開發，透過 `infra/*` 分支提出需求）。
 3. 2027-01-16 前：決定升級付費方案或換帳號。
-4. 憑證 2027-01-10 到期，ACM 應該在那之前自動續期；巡檢會在剩 21 天時報警。
+4. **Career Ready 後端存真實用戶資料前**：開 GitHub 機器人帳號（見 DECISIONS「暫不開 GitHub 機器人帳號」）。
+5. 憑證 2027-01-10 到期，ACM 應該在那之前自動續期；巡檢會在剩 21 天時報警。
 
 ## 使用者待辦（只有他能做）
 
-- 建立 GitHub environment `production`（見 RUNBOOK）。
 - 幫 IAM 使用者 Hypnos 綁 MFA；AWS MCP 改用 Hypnos 登入，不要用 root。
 - Protogonosstudio 的 Google 帳號、GitHub 帳號開兩步驟驗證。
 - 刪掉舊 Cloudflare 帳號（oracle-tarot.workers.dev）的三個 Worker。
