@@ -1,0 +1,38 @@
+# 每天巡檢：三個網站能不能開、憑證還剩幾天、AI 後端有沒有回應。
+# 不需要任何雲端權限或機密；失敗時 GitHub 會寄信給 repo 擁有者。
+name: health
+
+on:
+  schedule:
+    - cron: "43 22 * * *" # 台灣時間每天早上 06:43
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 網站、憑證、AI 後端
+        run: |
+          fail=0
+          report() { echo "$1" >> "$GITHUB_STEP_SUMMARY"; echo "$1"; }
+          report "| 項目 | 結果 |"
+          report "|---|---|"
+          for pair in "tarot delphi-oracle-ai" "naming wenming-ai" "career career-ready-ai"; do
+            set -- $pair
+            host="$1.protogonosstudio.com"
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "https://$host/" || echo 000)
+            if [ "$code" = "200" ]; then report "| $host 網站 | ✅ 200 |"; else report "| $host 網站 | ❌ $code |"; fail=1; fi
+
+            end=$(echo | openssl s_client -connect "$host:443" -servername "$host" 2>/dev/null | openssl x509 -noout -enddate | cut -d= -f2)
+            days=$(( ( $(date -d "$end" +%s) - $(date +%s) ) / 86400 ))
+            if [ "$days" -ge 21 ]; then report "| $host 憑證 | ✅ 剩 $days 天 |"; else report "| $host 憑證 | ❌ 剩 $days 天（應該已自動續期，檢查 Cloudflare 的驗證 CNAME 還在不在） |"; fail=1; fi
+
+            origin=$(curl -s -o /dev/null -D - --max-time 20 -X OPTIONS \
+              -H "Origin: https://$host" -H "Access-Control-Request-Method: POST" \
+              "https://$2.protogonosstudio.workers.dev/" | tr -d '\r' | grep -i '^access-control-allow-origin:' | cut -d' ' -f2)
+            if [ "$origin" = "https://$host" ]; then report "| $2 AI 後端 | ✅ 回應正常 |"; else report "| $2 AI 後端 | ❌ 沒有回應或 CORS 不對 |"; fail=1; fi
+          done
+          exit $fail
