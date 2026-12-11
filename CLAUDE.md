@@ -23,6 +23,11 @@ Protogonos Studio 所有雲端資源（AWS、之後加 Cloudflare）的藍圖。
 
 摘要會貼在該 commit 的留言，也在 Actions 執行頁面上。
 
+## 兩個雲端環境（claude.ai/code 開會話時選）
+
+- **Protogonos 開發**：開發會話用。沒有任何金鑰、連不到 MCP 連接器（沒有 AWS MCP），也連不到 Cloudflare API。只能改程式、推 GitHub、測試網站。
+- **Protogonos Studio sites**：維運用。有 Cloudflare token，帳號上的 AWS MCP（root）也能用。只在要處理防護設定、DNS 時開。
+
 ## 架構速覽
 
 - AWS 帳號 `305366321097`，主要區域東京 `ap-northeast-1`；CloudFront 憑證在 `us-east-1`。
