@@ -40,3 +40,15 @@
 - **現況**：AI 會話用 DHoper 的 GitHub 身分推程式，GitHub 分不出是人還是 AI。理論上會話能用這個身分替自己按核准，或改 repo 設定（拿掉核准關卡、改 Secrets）。
 - **決定**：先不開機器人帳號，也不另加規則。靠 AWS 端硬性上限與預算警示兜底。
 - **之後**：**Career Ready 後端開始存真實用戶資料前**，開一個機器人帳號（只給 4 個 repo 的寫入權，不在核准名單、不能改設定），把 claude.ai 連的 GitHub 換成它。不用建組織：搬 repo 會改擁有者名稱，弄壞 AWS 的信任設定和 GitHub Pages 網址。
+
+## 2026-12-13 共用主機：EC2 t4g.small，資料庫先裝在主機上（第一個用戶：LineConsole）
+
+- **決定**：開一台東京 t4g.small，用 Docker Compose 跑 Caddy（入口）、各專案的程式、PostgreSQL 17。訪客經 CloudFront 進來，主機的 443 只開給 CloudFront。
+- **原因**：LineConsole 要正式收費，需要 Postgres、背景排程、長時間執行；Workers 不適合。照 2026-12-11「AI 後端放 Cloudflare Workers」那條原本的規劃（共用 EC2 約 US$22/月）。
+- **資料庫為什麼不用 RDS**：RDS 每月要多約 US$21。還沒有付費客戶前先裝在主機上，用下面的備份兜底；有付費客戶、需要「還原到任一秒」時再搬 RDS（資料量小，搬一次幾分鐘）。
+- **備份**：每天台北 02:00 把整個資料庫匯出壓縮，放到 S3 `protogonos-db-backups-<帳號>`，保留 30 天。名稱刻意不用 `dhoper-` 開頭（部署角色刪得掉 `dhoper-*`）；主機也只能放、不能刪。還原流程 2026-12-13 在本機預演過。
+- **保護**：主機設 `prevent_destroy`（Terraform 不准刪或重建它），硬碟設成主機終止時不刪。
+- **費用**：主機約 US$15.8＋硬碟 20 GB 約 US$1.9＋固定 IP 約 US$3.65，加上 CloudFront、ECR、日誌、備份等零頭，合計約 **US$22–23/月**。
+- **不開 NAT Gateway**：主機放公開子網路（固定 IP、防火牆只開 80/443、沒有 SSH，用 Session Manager 登入）。資料庫只在 docker 內部網路，沒有對外開 port。
+- **部署方式**：程式 repo 推映像到 ECR；主機每分鐘讀 SSM 的 `compose.yml`、`Caddyfile`、`/protogonos/host/env/*` 並拉新映像（`files/app-host-user-data.sh`）。部署角色不需要碰主機。
+- **機密**：資料庫密碼、JWT 金鑰、CloudFront 驗證標頭第一次建立時隨機產生，只存 SSM（`/protogonos/host/env/*`、`/protogonos/lineconsole/prod/*`），Terraform 之後不再覆蓋。

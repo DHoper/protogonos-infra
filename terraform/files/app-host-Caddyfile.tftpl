@@ -1,0 +1,11 @@
+# 主機的入口：自動向 Let's Encrypt 申請憑證，把 CloudFront 轉來的請求交給對應的容器。
+# 只有 CloudFront 連得到 443（防火牆），程式還會再檢查 X-Origin-Verify 標頭。
+
+${lineconsole_origin} {
+	reverse_proxy lineconsole:8080 {
+		# 原樣傳 CloudFront 給的 X-Forwarded-For（最後一個就是訪客 IP）
+		header_up X-Forwarded-For {http.request.header.X-Forwarded-For}
+		health_uri /healthz
+		health_interval 15s
+	}
+}

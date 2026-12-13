@@ -21,6 +21,19 @@
 | `tarot` | CNAME | `d3dn3wq8e4a1ju.cloudfront.net` | 灰 | 神諭塔羅 |
 | `naming` | CNAME | `dr2t6c9nomez0.cloudfront.net` | 灰 | 問名堂 |
 | `career` | CNAME | `d2g7z27mzzt44r.cloudfront.net` | 灰 | Career Ready |
+| `origin-lineconsole` | A | 共用主機固定 IP（output `app_host.public_ip`） | 灰 | LineConsole 主機入口（Caddy 用它申請憑證） |
+| `lineconsole` | CNAME | output `lineconsole.cloudfront_host` | 灰 | LineConsole |
+| `<token>._domainkey` ×3 | CNAME | `<token>.dkim.amazonses.com`（output `lineconsole.ses_dkim_tokens`） | 灰 | 寄信驗證（DKIM） |
+
+## 共用主機（LineConsole 等）
+
+- **登入主機**：AWS 主控台 → EC2 → `protogonos-app-host` → 連線 → Session Manager（沒有 SSH）。
+- **看程式日誌**：CloudWatch → 日誌群組 `/protogonos/lineconsole`（Caddy、PostgreSQL 在 `/protogonos/host`）。
+- **同步狀態**：主機上 `systemctl status protogonos-sync.timer`、`journalctl -u protogonos-sync -n 50`。
+- **改主機上跑什麼**：改 `terraform/files/app-host-compose.yml.tftpl` 或 `app-host-Caddyfile.tftpl`，照流程套用，主機一分鐘內換上。
+- **換機密**（例如 JWT 金鑰外洩）：SSM 參數直接改值，再到主機 `cd /etc/protogonos && docker compose restart lineconsole`。
+- **資料庫備份**：每天台北 02:00 自動放到 S3 `protogonos-db-backups-305366321097/postgres/<日期>.sql.gz`，留 30 天。手動備一次：主機上 `systemctl start protogonos-backup`。
+- **資料庫還原**：主機上 `cd /etc/protogonos && aws s3 cp s3://protogonos-db-backups-305366321097/postgres/<日期>.sql.gz - | gunzip | docker compose exec -T postgres psql -U postgres`（會出現 2 行 ERROR 說 postgres 帳號已存在，正常），再 `docker compose restart lineconsole`。
 
 ## 看流量
 
