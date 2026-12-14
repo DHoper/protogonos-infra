@@ -126,10 +126,15 @@ resource "aws_iam_role_policy" "app_host_lineconsole" {
     Version = "2012-10-17"
     Statement = [
       {
-        Sid      = "ReadConfig"
-        Effect   = "Allow"
-        Action   = ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath"]
-        Resource = "arn:aws:ssm:ap-northeast-1:${local.account_id}:parameter${local.lineconsole.ssm_prefix}/*"
+        # 程式啟動時用 GetParametersByPath 一次讀整個資料夾，AWS 是拿「資料夾本身」（沒有 /*）檢查權限，
+        # 所以兩個都要列；只有 /* 的話程式會因為讀不到設定而啟動失敗（2026-12-14 發生過）。
+        Sid    = "ReadConfig"
+        Effect = "Allow"
+        Action = ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath"]
+        Resource = [
+          "arn:aws:ssm:ap-northeast-1:${local.account_id}:parameter${local.lineconsole.ssm_prefix}",
+          "arn:aws:ssm:ap-northeast-1:${local.account_id}:parameter${local.lineconsole.ssm_prefix}/*",
+        ]
       },
       {
         Sid      = "MediaObjects"

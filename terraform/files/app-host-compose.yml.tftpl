@@ -46,6 +46,9 @@ services:
   lineconsole:
     image: ${registry}/dhoper/lineconsole:main
     restart: unless-stopped
+    # 用一個小的 init 程序當容器裡的 1 號程序。沒有它的話，dotnet 是 1 號程序，崩潰時收不到結束訊號，
+    # 在 ARM 主機上會卡住、CPU 100% 空轉，容器看起來還活著，Docker 也不會重開（2026-12-14 發生過）。
+    init: true
     depends_on:
       postgres:
         condition: service_healthy
