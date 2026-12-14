@@ -17,17 +17,16 @@
 
 - 2026-12-11：現有 AWS 資源全部匯入 Terraform（run 48742373623，只補了標籤，沒有重建任何東西）。
 - 2026-12-14：LineConsole 資源建立（見上）。
+- 2026-12-14：LineConsole 管理員帳號的 2 個 SSM 參數由 Terraform 建立（`infra/lineconsole-admin-seed`，自動套用，run 49306938405）。
+  `Seed/AdminEmail` 沿用 `/protogonos/alert-email`；`Seed/AdminPassword` 隨機產生，到 AWS 主控台 → Systems Manager → 參數存放區看。
+  原本打算破例手動建，改走正常流程；之前對話裡出現過的那組密碼沒有用到。
 - 2026-12-14：Cloudflare 加了 LineConsole 的 5 筆 DNS（`origin-lineconsole`、`lineconsole`、3 筆 `_domainkey`），全部灰色雲朵。
   這次是使用者破例同意直接用 Cloudflare API 加，沒走 Terraform；明細見 `docs/RUNBOOK.md`。
 - 每天巡檢 `health.yml`：網站、憑證剩餘天數、AI 後端 CORS。每週一 `terraform.yml` 檢查有沒有人手動改過雲端（drift）。
 
 ## 卡住（等使用者）
 
-- **LineConsole 管理員帳號的 2 個 SSM 參數還沒建**（`/protogonos/lineconsole/prod/Seed/AdminEmail` 字串、
-  `/protogonos/lineconsole/prod/Seed/AdminPassword` SecureString）。會話當時 AWS 連接器登入過期，改由使用者在 AWS 主控台自己建，
-  或重新登入 AWS 連接器後開新會話處理。這 2 個參數不在 Terraform 裡（值是機密，不進 repo），主機的權限本來就能讀整個
-  `/protogonos/lineconsole/prod/` 底下，建好後重啟容器就會讀到。
-- **SES 網域驗證狀態**還沒確認（同上，要 AWS 唯讀查詢）。DKIM 的 DNS 已加，通常 72 小時內 AWS 會自動驗證通過；
+- **SES 網域驗證狀態**還沒確認（AWS 連接器登入過期，還沒做唯讀查詢）。DKIM 的 DNS 已加，通常 72 小時內 AWS 會自動驗證通過；
   主控台 SES → Identities → `protogonosstudio.com` 可看。如果帳號的 SES 還在「沙盒模式」，只能寄給已驗證的信箱，要寄給一般用戶需另外申請解除。
 - **預算警示 US$20/月**：主機開了以後每月會略超過，要不要調高（例如 US$30）由使用者決定；調整屬於防護設定，要另外核准。
 
@@ -35,7 +34,7 @@
 
 ## 下一步
 
-1. 補上面那 2 個 SSM 參數 → 主機上 `cd /etc/protogonos && docker compose restart lineconsole` → 用管理員帳號登入 https://lineconsole.protogonosstudio.com 確認。
+1. 主機上 `cd /etc/protogonos && docker compose restart lineconsole` → 用管理員帳號（密碼見參數存放區）登入 https://lineconsole.protogonosstudio.com 確認，登入後改密碼。
 2. LineConsole repo 的 `docs/DEPLOY.md` 剩下的步驟（開啟自動部署）。
 3. Cloudflare DNS 納入 Terraform（需要一把 DNS 編輯權限的 token 存進這個 repo 的 Secrets）。納入時記得把這次手動加的 5 筆一起匯入。
 4. Career Ready 需要後端時：決定 Workers + D1，或用共用主機（`app-host.tf`），在主機上的 PostgreSQL 開新資料庫。
@@ -45,6 +44,7 @@
 
 ## 使用者待辦（只有他能做）
 
+- AWS 連接器重新登入（claude.ai → 設定 → 連接器），之後才能查 SES 狀態。
 - 幫 IAM 使用者 Hypnos 綁 MFA；AWS MCP 改用 Hypnos 登入，不要用 root。
 - Protogonosstudio 的 Google 帳號、GitHub 帳號開兩步驟驗證。
 - 刪掉舊 Cloudflare 帳號（oracle-tarot.workers.dev）的三個 Worker。
