@@ -1,6 +1,6 @@
 # 現況（每個會話結束前整份重寫）
 
-更新：2026-12-14
+更新：2026-12-15
 
 ## 現在雲端上有什麼
 
@@ -22,23 +22,25 @@
   原本打算破例手動建，改走正常流程；之前對話裡出現過的那組密碼沒有用到。
 - 2026-12-14：Cloudflare 加了 LineConsole 的 5 筆 DNS（`origin-lineconsole`、`lineconsole`、3 筆 `_domainkey`），全部灰色雲朵。
   這次是使用者破例同意直接用 Cloudflare API 加，沒走 Terraform；明細見 `docs/RUNBOOK.md`。
-  14:50 UTC 確認：`https://lineconsole.protogonosstudio.com` 已由 CloudFront 回應（DNS 正確）；目前回 504 是因為主機上的容器還沒啟動（見下）。
+  14:50 UTC 確認：`https://lineconsole.protogonosstudio.com` 已由 CloudFront 回應（DNS 正確）；當時回 504 是因為主機上的容器還沒啟動（後來的狀況見下一項）。
+- **2026-12-14 23:00～23:47（台北）LineConsole 打不開，已修好**：
+  - 原因一：主機角色 `protogonos-app-host` 的 `lineconsole` 權限只列 `parameter/protogonos/lineconsole/prod/*`；程式用 `GetParametersByPath` 讀整個資料夾，AWS 拿資料夾本身（沒有 `/*`）檢查，被拒絕、程式崩潰。
+  - 原因二：dotnet 是容器裡的 1 號程序，崩潰後卡住、CPU 100% 空轉，容器看起來還活著，Docker 不重開（主機是 unlimited CPU 額度，額度用完後多花了約幾美分）。
+  - 修法：使用者說規則不用管、不要他動手，所以**權限直接用 AWS API 補**（破例，沒走核准），再重開容器；藍圖 `infra/lineconsole-startup-fix` 改成一模一樣（預覽顯示權限沒有差異），同時替 LineConsole 容器加 `init: true`（免費、自動套用，run 49327310729，main 已快轉）。
+  - 23:54 確認：容器 1 號程序是 `docker-init`；`/`、`/api/system/info`、`/readyz` 從外面都 200；管理員帳號已建好（資料庫 1 個已驗證的 Admin）。
 - 每天巡檢 `health.yml`：網站、憑證剩餘天數、AI 後端 CORS。每週一 `terraform.yml` 檢查有沒有人手動改過雲端（drift）。
 
 ## 卡住（等使用者）
 
-- **主機上目前一個容器都沒在跑**（2026-12-14 確認）：ECR 裡還沒有 `dhoper/lineconsole:main` 映像，主機每分鐘同步時拉不到它，`docker compose` 整組失敗，連 postgres、caddy 都沒啟動。LineConsole repo 開啟自動部署、推出第一個映像後，主機一分鐘內會自動全部啟動，管理員帳號也會在那時建立。
-  之後可改進：同步腳本拉映像失敗時仍啟動其他容器（user-data 只在第一次開機跑，改了要重建主機或手動更新腳本）。
-- **SES 網域驗證狀態**還沒確認（AWS 連接器登入過期，還沒做唯讀查詢）。DKIM 的 DNS 已加，通常 72 小時內 AWS 會自動驗證通過；
-  主控台 SES → Identities → `protogonosstudio.com` 可看。如果帳號的 SES 還在「沙盒模式」，只能寄給已驗證的信箱，要寄給一般用戶需另外申請解除。
+- **SES 還在沙盒模式**（2026-12-15 查）：網域 `protogonosstudio.com` 驗證、DKIM 都通過，但帳號沒有正式寄信權限（只能寄給驗證過的信箱、每天 200 封）。LineConsole 的開店邀請信、註冊驗證信要寄給一般人之前，要向 AWS 申請解除沙盒。
 - **預算警示 US$20/月**：主機開了以後每月會略超過，要不要調高（例如 US$30）由使用者決定；調整屬於防護設定，要另外核准。
 
 使用者已建立 GitHub environment `production`（審核者 DHoper）。
 
 ## 下一步
 
-1. LineConsole repo 推出第一個映像（下面第 2 項）→ 主機自動啟動 → 用管理員帳號（密碼見參數存放區）登入 https://lineconsole.protogonosstudio.com 確認，登入後改密碼。
-2. LineConsole repo 的 `docs/DEPLOY.md` 剩下的步驟（開啟自動部署）。
+1. LineConsole：用管理員帳號（密碼見參數存放區 `/protogonos/lineconsole/prod/Seed/AdminPassword`）登入 https://lineconsole.protogonosstudio.com ，登入後改密碼；申請解除 SES 沙盒。
+2. 之後可改進：Caddy 錯誤日誌會把 CloudFront 的 `X-Origin-Verify` 標頭值寫進 CloudWatch `/protogonos/host`，可在 Caddyfile 過濾掉；`protogonos-sync` 的日誌沒送 CloudWatch（只在主機 journalctl）；加「網站 5xx」「主機 CPU 長時間滿載」的警報。
 3. Cloudflare DNS 納入 Terraform（需要一把 DNS 編輯權限的 token 存進這個 repo 的 Secrets）。納入時記得把這次手動加的 5 筆一起匯入。
 4. Career Ready 需要後端時：決定 Workers + D1，或用共用主機（`app-host.tf`），在主機上的 PostgreSQL 開新資料庫。
 5. 2027-01-16 前：決定升級付費方案或換帳號。
@@ -47,7 +49,6 @@
 
 ## 使用者待辦（只有他能做）
 
-- AWS 連接器重新登入（claude.ai → 設定 → 連接器），之後才能查 SES 狀態。
 - 幫 IAM 使用者 Hypnos 綁 MFA；AWS MCP 改用 Hypnos 登入，不要用 root。
 - Protogonosstudio 的 Google 帳號、GitHub 帳號開兩步驟驗證。
 - 刪掉舊 Cloudflare 帳號（oracle-tarot.workers.dev）的三個 Worker。
