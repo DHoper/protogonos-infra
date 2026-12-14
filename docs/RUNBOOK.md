@@ -21,9 +21,14 @@
 | `tarot` | CNAME | `d3dn3wq8e4a1ju.cloudfront.net` | 灰 | 神諭塔羅 |
 | `naming` | CNAME | `dr2t6c9nomez0.cloudfront.net` | 灰 | 問名堂 |
 | `career` | CNAME | `d2g7z27mzzt44r.cloudfront.net` | 灰 | Career Ready |
-| `origin-lineconsole` | A | 共用主機固定 IP（output `app_host.public_ip`） | 灰 | LineConsole 主機入口（Caddy 用它申請憑證） |
-| `lineconsole` | CNAME | output `lineconsole.cloudfront_host` | 灰 | LineConsole |
-| `<token>._domainkey` ×3 | CNAME | `<token>.dkim.amazonses.com`（output `lineconsole.ses_dkim_tokens`） | 灰 | 寄信驗證（DKIM） |
+| `origin-lineconsole` | A | `18.176.116.92`（共用主機固定 IP，output `app_host.public_ip`） | 灰 | LineConsole 主機入口（Caddy 用它申請憑證） |
+| `lineconsole` | CNAME | `d3u99ev337ub6k.cloudfront.net`（output `lineconsole.cloudfront_host`） | 灰 | LineConsole |
+| `w3k4p4s4ctzeqhgtkuqqgzzhocxs65es._domainkey` | CNAME | `w3k4p4s4ctzeqhgtkuqqgzzhocxs65es.dkim.amazonses.com` | 灰 | 寄信驗證（SES DKIM 1/3） |
+| `nnhxvulukk5rqo2cdm6buhpeslfgrhup._domainkey` | CNAME | `nnhxvulukk5rqo2cdm6buhpeslfgrhup.dkim.amazonses.com` | 灰 | 寄信驗證（SES DKIM 2/3） |
+| `7bac6mpcpxmtnp4ndl6wnw26u73gp73a._domainkey` | CNAME | `7bac6mpcpxmtnp4ndl6wnw26u73gp73a.dkim.amazonses.com` | 灰 | 寄信驗證（SES DKIM 3/3） |
+
+LineConsole 這 5 筆在 2026-12-14 加入（使用者破例同意直接用 Cloudflare API 加，沒走 Terraform）。
+DKIM 代碼來自 output `lineconsole.ses_dkim_tokens`；如果 SES 網域身分被重建，代碼會變，這 3 筆要跟著換。
 
 ## 共用主機（LineConsole 等）
 
