@@ -344,3 +344,28 @@ resource "aws_iam_role_policy" "app_host_lineconsole_logs" {
     }]
   })
 }
+
+# ---------------- 管理員帳號（程式第一次啟動時用來建立後台的最高權限帳號） ----------------
+# Email 沿用預算警示的收信地址（/protogonos/alert-email，使用者自己的信箱），不寫進公開的 repo。
+# 密碼第一次隨機產生，之後不再變。到 AWS 主控台 → Systems Manager → 參數存放區 →
+# /protogonos/lineconsole/prod/Seed/AdminPassword →「顯示」就能看到；登入後台後建議改掉。
+
+resource "aws_ssm_parameter" "lineconsole_admin_email" {
+  name        = "${local.lineconsole.ssm_prefix}/Seed/AdminEmail"
+  description = "LineConsole first admin account email (same as alert email)"
+  type        = "String"
+  value       = data.aws_ssm_parameter.alert_email.value
+  tags        = local.lineconsole_tags
+}
+
+resource "aws_ssm_parameter" "lineconsole_admin_password" {
+  name        = "${local.lineconsole.ssm_prefix}/Seed/AdminPassword"
+  description = "LineConsole first admin account password (generated once)"
+  type        = "SecureString"
+  value       = "${replace(uuid(), "-", "")}Aa1!"
+  tags        = local.lineconsole_tags
+
+  lifecycle {
+    ignore_changes = [value]
+  }
+}
