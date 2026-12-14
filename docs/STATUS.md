@@ -26,6 +26,8 @@
 
 ## 卡住（等使用者）
 
+- **主機上目前一個容器都沒在跑**（2026-12-14 確認）：ECR 裡還沒有 `dhoper/lineconsole:main` 映像，主機每分鐘同步時拉不到它，`docker compose` 整組失敗，連 postgres、caddy 都沒啟動。LineConsole repo 開啟自動部署、推出第一個映像後，主機一分鐘內會自動全部啟動，管理員帳號也會在那時建立。
+  之後可改進：同步腳本拉映像失敗時仍啟動其他容器（user-data 只在第一次開機跑，改了要重建主機或手動更新腳本）。
 - **SES 網域驗證狀態**還沒確認（AWS 連接器登入過期，還沒做唯讀查詢）。DKIM 的 DNS 已加，通常 72 小時內 AWS 會自動驗證通過；
   主控台 SES → Identities → `protogonosstudio.com` 可看。如果帳號的 SES 還在「沙盒模式」，只能寄給已驗證的信箱，要寄給一般用戶需另外申請解除。
 - **預算警示 US$20/月**：主機開了以後每月會略超過，要不要調高（例如 US$30）由使用者決定；調整屬於防護設定，要另外核准。
@@ -34,7 +36,7 @@
 
 ## 下一步
 
-1. 主機上 `cd /etc/protogonos && docker compose restart lineconsole` → 用管理員帳號（密碼見參數存放區）登入 https://lineconsole.protogonosstudio.com 確認，登入後改密碼。
+1. LineConsole repo 推出第一個映像（下面第 2 項）→ 主機自動啟動 → 用管理員帳號（密碼見參數存放區）登入 https://lineconsole.protogonosstudio.com 確認，登入後改密碼。
 2. LineConsole repo 的 `docs/DEPLOY.md` 剩下的步驟（開啟自動部署）。
 3. Cloudflare DNS 納入 Terraform（需要一把 DNS 編輯權限的 token 存進這個 repo 的 Secrets）。納入時記得把這次手動加的 5 筆一起匯入。
 4. Career Ready 需要後端時：決定 Workers + D1，或用共用主機（`app-host.tf`），在主機上的 PostgreSQL 開新資料庫。
