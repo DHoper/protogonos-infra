@@ -22,6 +22,7 @@
   原本打算破例手動建，改走正常流程；之前對話裡出現過的那組密碼沒有用到。
 - 2026-12-14：Cloudflare 加了 LineConsole 的 5 筆 DNS（`origin-lineconsole`、`lineconsole`、3 筆 `_domainkey`），全部灰色雲朵。
   這次是使用者破例同意直接用 Cloudflare API 加，沒走 Terraform；明細見 `docs/RUNBOOK.md`。
+  14:50 UTC 確認：`https://lineconsole.protogonosstudio.com` 已由 CloudFront 回應（DNS 正確）；目前回 504 是因為主機上的容器還沒啟動（見下）。
 - 每天巡檢 `health.yml`：網站、憑證剩餘天數、AI 後端 CORS。每週一 `terraform.yml` 檢查有沒有人手動改過雲端（drift）。
 
 ## 卡住（等使用者）
