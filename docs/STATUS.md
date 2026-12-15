@@ -49,6 +49,6 @@
 
 ## 使用者待辦（只有他能做）
 
-- 幫 IAM 使用者 Hypnos 綁 MFA；AWS MCP 改用 Hypnos 登入，不要用 root。2026-12-15 查：AWS MCP 目前是 root 登入（root 有 MFA、沒有 root 金鑰）；Hypnos 在 `admin` 群組（AdministratorAccess）、可登入主控台、**沒有 MFA**、密碼最後用在 2026-08-31、原本有一把停用中的舊金鑰（尾碼 XTWS，最後用在 2026-08-11），2026-12-15 已刪除，現在 Hypnos 沒有任何金鑰；沒有 IAM Identity Center。2026-12-15 設了帳號別名 `thanatos777`：登入時「帳戶 ID」那格填 `thanatos777` 就好，或用 https://thanatos777.signin.aws.amazon.com/console 。
+- AWS MCP 改用 Hypnos 登入，不要用 root（Hypnos 的 MFA 已在 2026-12-15 綁好，裝置名 `Hypnos-S25`；MFA 裝置名稱整個帳號不能重複，root 的叫 `S25`、`A8`）。2026-12-15 查：AWS MCP 目前是 root 登入（root 有 MFA、沒有 root 金鑰）；Hypnos 在 `admin` 群組（AdministratorAccess）、可登入主控台、（當時）沒有 MFA、密碼最後用在 2026-08-31、原本有一把停用中的舊金鑰（尾碼 XTWS，最後用在 2026-08-11），2026-12-15 已刪除，現在 Hypnos 沒有任何金鑰；沒有 IAM Identity Center。2026-12-15 設了帳號別名 `thanatos777`：登入時「帳戶 ID」那格填 `thanatos777` 就好，或用 https://thanatos777.signin.aws.amazon.com/console 。
 - Protogonosstudio 的 Google 帳號、GitHub 帳號開兩步驟驗證。
 - 刪掉舊 Cloudflare 帳號（oracle-tarot.workers.dev）的三個 Worker。
