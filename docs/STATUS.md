@@ -28,18 +28,18 @@
   - 原因二：dotnet 是容器裡的 1 號程序，崩潰後卡住、CPU 100% 空轉，容器看起來還活著，Docker 不重開（主機是 unlimited CPU 額度，額度用完後多花了約幾美分）。
   - 修法：使用者說規則不用管、不要他動手，所以**權限直接用 AWS API 補**（破例，沒走核准），再重開容器；藍圖 `infra/lineconsole-startup-fix` 改成一模一樣（預覽顯示權限沒有差異），同時替 LineConsole 容器加 `init: true`（免費、自動套用，run 49327310729，main 已快轉）。
   - 23:54 確認：容器 1 號程序是 `docker-init`；`/`、`/api/system/info`、`/readyz` 從外面都 200；管理員帳號已建好（資料庫 1 個已驗證的 Admin）。
+- 2026-12-15：SES 解除沙盒（申請當天核准，Case 179731491200144），每天上限 50,000 封、每秒 14 封；帳號層級停寄名單（BOUNCE、COMPLAINT）已開。
 - 每天巡檢 `health.yml`：網站、憑證剩餘天數、AI 後端 CORS。每週一 `terraform.yml` 檢查有沒有人手動改過雲端（drift）。
 
 ## 卡住（等使用者）
 
-- **SES 還在沙盒模式**（2026-12-15 查）：網域 `protogonosstudio.com` 驗證、DKIM 都通過，但帳號沒有正式寄信權限（只能寄給驗證過的信箱、每天 200 封）。**2026-12-15 已送出解除沙盒申請**（交易型、網址 lineconsole.protogonosstudio.com，狀態 PENDING），結果寄到 AWS 帳號信箱。帳號層級停寄名單（BOUNCE、COMPLAINT）已開。
 - **預算警示 US$20/月**：主機開了以後每月會略超過，要不要調高（例如 US$30）由使用者決定；調整屬於防護設定，要另外核准。
 
 使用者已建立 GitHub environment `production`（審核者 DHoper）。
 
 ## 下一步
 
-1. LineConsole：用管理員帳號（密碼見參數存放區 `/protogonos/lineconsole/prod/Seed/AdminPassword`）登入 https://lineconsole.protogonosstudio.com ，登入後改密碼；申請解除 SES 沙盒。
+1. LineConsole：用管理員帳號（密碼見參數存放區 `/protogonos/lineconsole/prod/Seed/AdminPassword`）登入 https://lineconsole.protogonosstudio.com ，登入後改密碼。
 2. 之後可改進：Caddy 錯誤日誌會把 CloudFront 的 `X-Origin-Verify` 標頭值寫進 CloudWatch `/protogonos/host`，可在 Caddyfile 過濾掉；`protogonos-sync` 的日誌沒送 CloudWatch（只在主機 journalctl）；加「網站 5xx」「主機 CPU 長時間滿載」的警報。
 3. Cloudflare DNS 納入 Terraform（需要一把 DNS 編輯權限的 token 存進這個 repo 的 Secrets）。納入時記得把這次手動加的 5 筆一起匯入。
 4. Career Ready 需要後端時：決定 Workers + D1，或用共用主機（`app-host.tf`），在主機上的 PostgreSQL 開新資料庫。
