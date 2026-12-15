@@ -32,7 +32,7 @@
 
 ## 卡住（等使用者）
 
-- **SES 還在沙盒模式**（2026-12-15 查）：網域 `protogonosstudio.com` 驗證、DKIM 都通過，但帳號沒有正式寄信權限（只能寄給驗證過的信箱、每天 200 封）。LineConsole 的開店邀請信、註冊驗證信要寄給一般人之前，要向 AWS 申請解除沙盒。
+- **SES 還在沙盒模式**（2026-12-15 查）：網域 `protogonosstudio.com` 驗證、DKIM 都通過，但帳號沒有正式寄信權限（只能寄給驗證過的信箱、每天 200 封）。**2026-12-15 已送出解除沙盒申請**（交易型、網址 lineconsole.protogonosstudio.com，狀態 PENDING），結果寄到 AWS 帳號信箱。帳號層級停寄名單（BOUNCE、COMPLAINT）已開。
 - **預算警示 US$20/月**：主機開了以後每月會略超過，要不要調高（例如 US$30）由使用者決定；調整屬於防護設定，要另外核准。
 
 使用者已建立 GitHub environment `production`（審核者 DHoper）。
@@ -49,6 +49,6 @@
 
 ## 使用者待辦（只有他能做）
 
-- 幫 IAM 使用者 Hypnos 綁 MFA；AWS MCP 改用 Hypnos 登入，不要用 root。
+- 幫 IAM 使用者 Hypnos 綁 MFA；AWS MCP 改用 Hypnos 登入，不要用 root。2026-12-15 查：AWS MCP 目前是 root 登入（root 有 MFA、沒有 root 金鑰）；Hypnos 在 `admin` 群組（AdministratorAccess）、可登入主控台、**沒有 MFA**、密碼最後用在 2026-08-31、有一把停用中的舊金鑰（尾碼 XTWS，最後用在 2026-08-11，可刪）；沒有 IAM Identity Center。
 - Protogonosstudio 的 Google 帳號、GitHub 帳號開兩步驟驗證。
 - 刪掉舊 Cloudflare 帳號（oracle-tarot.workers.dev）的三個 Worker。
