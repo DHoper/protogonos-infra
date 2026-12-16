@@ -1,6 +1,6 @@
 # 現況（每個會話結束前整份重寫）
 
-更新：2026-12-14
+更新：2026-12-16
 
 ## 現在雲端上有什麼
 
@@ -23,6 +23,8 @@
 - 2026-12-14：Cloudflare 加了 LineConsole 的 5 筆 DNS（`origin-lineconsole`、`lineconsole`、3 筆 `_domainkey`），全部灰色雲朵。
   這次是使用者破例同意直接用 Cloudflare API 加，沒走 Terraform；明細見 `docs/RUNBOOK.md`。
   14:50 UTC 確認：`https://lineconsole.protogonosstudio.com` 已由 CloudFront 回應（DNS 正確）；目前回 504 是因為主機上的容器還沒啟動（見下）。
+- 2026-12-16：三個網站的舊 GitHub Pages 網址（`dhoper.github.io/delphi-oracle`、`/wenmingtang`、`/aptitest`）決定直接關掉、不轉址。
+  各網站 repo 已刪掉發布到 GitHub Pages 的程式、AI 後端允許名單拿掉 `dhoper.github.io`；最後一步要使用者到 GitHub 設定頁停用（見使用者待辦）。
 - 每天巡檢 `health.yml`：網站、憑證剩餘天數、AI 後端 CORS。每週一 `terraform.yml` 檢查有沒有人手動改過雲端（drift）。
 
 ## 卡住（等使用者）
@@ -47,6 +49,7 @@
 
 ## 使用者待辦（只有他能做）
 
+- 三個網站 repo（delphi-oracle、wenmingtang、aptitest）各自到 GitHub → Settings → Pages 停用 GitHub Pages。aptitest 停用後可刪 `gh-pages` 分支。
 - AWS 連接器重新登入（claude.ai → 設定 → 連接器），之後才能查 SES 狀態。
 - 幫 IAM 使用者 Hypnos 綁 MFA；AWS MCP 改用 Hypnos 登入，不要用 root。
 - Protogonosstudio 的 Google 帳號、GitHub 帳號開兩步驟驗證。

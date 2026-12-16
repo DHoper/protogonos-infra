@@ -52,3 +52,9 @@
 - **不開 NAT Gateway**：主機放公開子網路（固定 IP、防火牆只開 80/443、沒有 SSH，用 Session Manager 登入）。資料庫只在 docker 內部網路，沒有對外開 port。
 - **部署方式**：程式 repo 推映像到 ECR；主機每分鐘讀 SSM 的 `compose.yml`、`Caddyfile`、`/protogonos/host/env/*` 並拉新映像（`files/app-host-user-data.sh`）。部署角色不需要碰主機。
 - **機密**：資料庫密碼、JWT 金鑰、CloudFront 驗證標頭第一次建立時隨機產生，只存 SSM（`/protogonos/host/env/*`、`/protogonos/lineconsole/prod/*`），Terraform 之後不再覆蓋。
+
+## 2026-12-16 舊的 GitHub Pages 網址直接關掉，不轉址
+
+- **決定**：三個網站搬到 `*.protogonosstudio.com` 後，舊的 `dhoper.github.io/...` 停用，不做自動轉址。
+- **原因**：同一個網站兩個網址會分散搜尋結果，舊網址也還能呼叫 AI 後端、共用每日次數。使用者選擇直接關掉。
+- **做法**：網站 repo 刪掉發布到 GitHub Pages 的程式、AI 後端只允許新網址；GitHub Pages 本身由使用者在各 repo 的 Settings → Pages 停用（開發會話碰不到這個設定）。
